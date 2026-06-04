@@ -192,6 +192,14 @@ Khách hàng có thể yêu cầu khóa thẻ trực tiếp thông qua Chatbot (
 * **Kịch bản lỗi bận (Agent Busy):** Lần đầu tiên người dùng bấm kết nối, hệ thống mô phỏng tất cả tổng đài viên đang bận và hỏi ý kiến người dùng có muốn đợi hay đổi câu hỏi khác.
 * **Khắc phục:** Lần yêu cầu kết nối thứ hai sẽ chuyển tiếp thành công đến hỗ trợ viên.
 
+### 4.5. Nguồn dữ liệu Tri thức (Knowledge Base Dataset - Crawled Data)
+* **Thu thập dữ liệu (Web Crawling):** Toàn bộ cơ sở dữ liệu tri thức của chatbot ([tcb_faq.json](file:///c:/Users/giang/Desktop/New%20folder/Techcombank-Chatbot-Prototype/tcb_faq.json), [tcb_faq.csv](file:///c:/Users/giang/Desktop/New%20folder/Techcombank-Chatbot-Prototype/tcb_faq.csv), [tcb_faq.xlsx](file:///c:/Users/giang/Desktop/New%20folder/Techcombank-Chatbot-Prototype/tcb_faq.xlsx) với hàng trăm cặp Q&A thực tế) được **thu thập trực tiếp (crawled)** từ website chính thức của Techcombank (https://techcombank.com).
+* **Các chủ đề dữ liệu thực tế đã crawl bao gồm:**
+  * Lãi suất tiền gửi tiết kiệm, biểu phí tài khoản thanh toán và các loại thẻ.
+  * Hướng dẫn giải quyết sự cố khẩn cấp (quên mã PIN, khóa/mở khóa thẻ, mất thẻ).
+  * Quy trình và thủ tục đăng ký các dịch vụ ngân hàng số, vay vốn và mở thẻ tín dụng trực tuyến.
+* **Chuẩn hóa dữ liệu:** Sau khi crawl từ website, dữ liệu được lọc bỏ nhiễu, làm sạch nội dung HTML và cấu trúc hóa dưới dạng JSON/CSV/XLSX để tối ưu hóa cho công cụ tìm kiếm TF-IDF và cơ chế RAG của AI Agent.
+
 ---
 
 ## 5. Kịch bản Lỗi nguy hiểm nhất & Giải pháp giảm thiểu (Most Dangerous Failure Mode)

@@ -696,7 +696,7 @@ Lưu ý quan trọng:
                     } else if (parsed.action.name === "search_web") {
                         observation = runSearchWeb(parsed.action.arg);
                     } else if (parsed.action.name === "escalate_to_agent") {
-                        observation = runEscalateToAgent(parsed.action.arg);
+                        observation = runEscalateToAgent(parsed.action.arg, botMsgId);
                         appendObservationStep(botMsgId, observation);
                         break;
                     } else if (parsed.action.name === "lock_card") {
@@ -898,11 +898,22 @@ Lưu ý quan trọng:
         return obs;
     }
 
-    function runEscalateToAgent(reason) {
+    function runEscalateToAgent(reason, botMsgId) {
         setTimeout(() => {
-            window.connectToAgent();
+            clearTypingIndicator(botMsgId);
+            const fallbackText = `Tôi chưa tìm thấy câu trả lời chính xác cho thắc mắc này trong cơ sở tri thức hiện tại. Quý khách có muốn kết nối với <strong>Nhân viên hỗ trợ trực tuyến 24/7</strong> để được giải đáp trực tiếp không?`;
+            const customButtons = `
+                <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; animation: fade-in 0.3s ease-out;">
+                    <button class="transfer-btn" onclick="window.connectToAgent()">💬 Kết nối hỗ trợ viên</button>
+                </div>
+            `;
+            const textContent = document.querySelector(`#${botMsgId} .msg-text-content`);
+            if (textContent) {
+                textContent.innerHTML = fallbackText + customButtons;
+            }
+            scrollToBottom();
         }, 500);
-        return `Đã chuyển hướng kết nối tới hỗ trợ trực tuyến thành công. Lý do: ${reason}`;
+        return `Đang hiển thị hộp thoại hỏi ý kiến người dùng về việc kết nối hỗ trợ viên. Lý do: ${reason}`;
     }
 
     function runLockCard() {

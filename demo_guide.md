@@ -20,6 +20,9 @@ Truy cập ứng dụng tại địa chỉ: [http://localhost:8000](http://local
 3. Chọn Mô hình: `gpt-4o-mini` (Khuyên dùng vì tốc độ phản hồi nhanh).
 4. Nhấn **Lưu Cấu Hình**.
 
+### Bước 3: Dữ liệu Tri thức Thực tế (Crawled Knowledge Base)
+* Toàn bộ tệp câu hỏi và biểu phí của chatbot ([tcb_faq.json](file:///c:/Users/giang/Desktop/New%20folder/Techcombank-Chatbot-Prototype/tcb_faq.json)) được **thu thập trực tiếp (crawled)** từ website chính thức của Techcombank. Hãy nhấn mạnh yếu tố này lúc demo để tăng tính thuyết phục của sản phẩm RAG thực tế.
+
 ---
 
 ## 2. Các Kịch Bản Demo (Scenarios)
