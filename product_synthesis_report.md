@@ -149,7 +149,7 @@ graph TD
     A --> E[Settings UI]
 
     B --> B1[Thought -> Action -> Observation -> Final Answer]
-    B --> B2[Nhật ký suy luận của Agent trực quan]
+    B --> B2[Tư duy suy luận ReAct chạy ngầm]
     B --> B3[Gọi Tool: search_faq, search_web, escalate_to_agent]
     B --> B4[Hỗ trợ tích hợp OpenAI & Mistral AI]
 
@@ -168,7 +168,7 @@ graph TD
 ```
 
 ### 4.1. Trợ Lý Thông Minh (AI ReAct Agent)
-* **Quy trình hoạt động:** Sử dụng mô hình ReAct (Reasoning & Acting) để lập luận từng bước. Người dùng có thể theo dõi trực tiếp nhật ký suy nghĩ của Agent (`Thought -> Action -> Observation`).
+* **Quy trình hoạt động:** Sử dụng mô hình ReAct (Reasoning & Acting) để lập luận từng bước. Hệ thống tự động thực hiện quy trình tư duy (`Thought -> Action -> Observation`) một cách an toàn và mượt mà dưới nền để đưa ra câu trả lời cuối cùng chính xác nhất mà không làm phiền giao diện người dùng.
 * **Các công cụ tích hợp (Tools):**
   * `search_faq`: Tìm kiếm cơ sở dữ liệu câu hỏi thường gặp của ngân hàng.
   * `search_web`: Đề xuất các liên kết chính thức từ website Techcombank.

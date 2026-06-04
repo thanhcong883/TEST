@@ -29,11 +29,7 @@ Truy cập ứng dụng tại địa chỉ: [http://localhost:8000](http://local
 
 * **Câu hỏi gợi ý:** *"Lãi suất tiết kiệm hiện nay là bao nhiêu?"* hoặc *"Quên PIN thẻ phải làm gì?"*
 * **Các điểm nhấn cần giới thiệu lúc Demo:**
-  1. **Nhật ký suy luận (Agent Logs):** Nhấp vào dòng chữ **`🛠️ Nhật ký suy luận của Agent`** để mở rộng. Cho hội đồng thấy LLM đang tư duy:
-     * `Thought`: Nhận diện câu hỏi liên quan đến tài chính, cần gọi công cụ tra cứu.
-     * `Action`: Gọi công cụ `search_faq("truy vấn")`.
-     * `Observation`: Kết quả trả về từ tệp dữ liệu tri thức của ngân hàng `tcb_faq.json`.
-     * `Final Answer`: Tóm tắt câu trả lời ngắn gọn, súc tích gửi cho khách hàng.
+  1. **Câu Trả Lời Thông Minh từ Tri Thức Ngân Hàng:** Agent gọi công cụ tư duy ngầm để tra cứu và tổng hợp thông tin một cách tự động từ file tri thức của ngân hàng `tcb_faq.json` và trả về kết quả súc tích, chuyên nghiệp cho người dùng.
   2. **Độ tin cậy (Confidence Badge):** Dưới câu trả lời có nhãn phần trăm độ tin cậy (ví dụ: `🟢 Độ tin cậy: 99%`) được tính toán bằng thuật toán TF-IDF.
   3. **Câu hỏi liên quan (Related Questions):** Chatbot tự động gợi ý 3 câu hỏi phụ liên quan giúp giữ chân người dùng trong ứng dụng.
 

@@ -1937,6 +1937,7 @@ body {
 
 /* ReAct Process Container in Message Bubble */
 .react-steps-container {
+    display: none !important;
     margin-bottom: 8px;
     border: 1px solid rgba(0, 0, 0, 0.08);
     border-radius: 10px;
