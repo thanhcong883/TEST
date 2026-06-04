@@ -18,6 +18,27 @@ document.addEventListener("DOMContentLoaded", () => {
     let pendingCardLock = false;
     let faceIDAttempt = 0;
 
+    // ===== Balance Toggle Eye Logic =====
+    const balanceValue = document.querySelector(".balance-value");
+    const balanceToggleEye = document.querySelector(".balance-toggle-eye");
+    let isBalanceVisible = false;
+
+    if (balanceToggleEye && balanceValue) {
+        balanceToggleEye.addEventListener("click", (e) => {
+            e.stopPropagation();
+            isBalanceVisible = !isBalanceVisible;
+            if (isBalanceVisible) {
+                balanceValue.textContent = "1.000.000.000";
+                balanceToggleEye.classList.remove("fa-eye-slash");
+                balanceToggleEye.classList.add("fa-eye");
+            } else {
+                balanceValue.textContent = "*********";
+                balanceToggleEye.classList.remove("fa-eye");
+                balanceToggleEye.classList.add("fa-eye-slash");
+            }
+        });
+    }
+
     // ===== Settings Modal Logic =====
     const settingsModal = document.getElementById("settingsModal");
     const openSettingsBtn = document.getElementById("openSettingsBtn");
@@ -487,6 +508,7 @@ Danh sách các công cụ (Tools) bạn có thể sử dụng:
 1. search_faq("truy vấn"): Tìm kiếm câu trả lời trong cơ sở tri thức FAQ của Techcombank bằng thuật toán TF-IDF. Luôn ưu tiên dùng công cụ này đầu tiên nếu câu hỏi liên quan đến chính sách, biểu phí, thẻ, tài khoản, dịch vụ ngân hàng.
 2. search_web("truy vấn"): Tra cứu thông tin trên trang web Techcombank.com (trả về các liên kết chính thức). Sử dụng khi search_faq không tìm thấy thông tin phù hợp hoặc bạn cần thông tin mở rộng.
 3. escalate_to_agent("lý do"): Chuyển kết nối tới hỗ trợ viên (người thật). Chỉ dùng khi câu hỏi quá phức tạp, khách hàng yêu cầu trực tiếp gặp người thật, hoặc các công cụ tìm kiếm trên không giải quyết được vấn đề.
+4. lock_card(""): Kích hoạt quy trình khóa thẻ khẩn cấp Visa Debit ****8742 của khách hàng GIANG THANH CONG. Sử dụng công cụ này ngay lập tức khi khách hàng yêu cầu khóa thẻ hoặc báo mất thẻ.
 
 Lưu ý quan trọng:
 - Bạn phải thực hiện từng bước một. Không tự tạo ra kết quả của công cụ (Observation). Sau khi bạn đưa ra 'Action', hệ thống sẽ thực hiện công cụ đó và gửi lại cho bạn 'Observation: [kết quả]'.
@@ -527,11 +549,17 @@ Lưu ý quan trọng:
             }
         }
 
-        // 2.5. Card lock request keywords (works in both bot and agent mode)
-        const cardLockKeywords = ["khoa the", "lock card", "mat the", "khoa tai khoan", "can khoa"];
-        if (cardLockKeywords.some(k => cleanQuery.includes(k))) {
-            simulateAgentCardLockFlow();
-            return;
+        // 2.5. Card lock request check (Fallback when API key is not configured)
+        const apiKey = getApiKey();
+        if (!apiKey) {
+            const cardLockKeywords = ["khoa the", "lock card", "mat the", "khoa tai khoan", "can khoa"];
+            const unlockExclusions = ["mo", "unlock", "kich hoat", "khoi phuc"];
+            const isLockRequest = cardLockKeywords.some(k => cleanQuery.includes(k)) && 
+                                  !unlockExclusions.some(w => cleanQuery.includes(w));
+            if (isLockRequest) {
+                simulateAgentCardLockFlow();
+                return;
+            }
         }
 
         // 3. If Agent is connected, bypass bot
@@ -541,7 +569,6 @@ Lưu ý quan trọng:
         }
 
         // 4. Check for API key to decide between ReAct Agent or local TF-IDF fallback
-        const apiKey = getApiKey();
         if (apiKey) {
             runReActAgent(query);
         } else {
@@ -670,6 +697,10 @@ Lưu ý quan trọng:
                         observation = runSearchWeb(parsed.action.arg);
                     } else if (parsed.action.name === "escalate_to_agent") {
                         observation = runEscalateToAgent(parsed.action.arg);
+                        appendObservationStep(botMsgId, observation);
+                        break;
+                    } else if (parsed.action.name === "lock_card") {
+                        observation = runLockCard();
                         appendObservationStep(botMsgId, observation);
                         break;
                     } else {
@@ -872,6 +903,11 @@ Lưu ý quan trọng:
             window.connectToAgent();
         }, 500);
         return `Đã chuyển hướng kết nối tới hỗ trợ trực tuyến thành công. Lý do: ${reason}`;
+    }
+
+    function runLockCard() {
+        simulateAgentCardLockFlow();
+        return "Đã hiển thị bảng xác thực và yêu cầu xác nhận khóa thẻ Visa Debit ****8742 của khách hàng GIANG THANH CONG.";
     }
 
     async function callOpenAIStream(messages, onChunk) {
@@ -1093,8 +1129,14 @@ Lưu ý quan trọng:
         } else {
             addBotMessage(
                 "Cảm ơn quý khách đã kiên nhẫn! 🙏\n\n" +
-                "Vui lòng thử nhấn nút **[Kết nối hỗ trợ viên]** lại sau khoảng **1-2 phút**. Chúng tôi sẽ kết nối quý khách với tổng đài viên sớm nhất có thể.\n\n" +
-                "Trong lúc chờ đợi, quý khách có thể hỏi tôi bất kỳ câu hỏi nào — tôi sẽ hỗ trợ tra cứu thông tin ngay!"
+                "Vui lòng thử nhấn nút **[Kết nối hỗ trợ viên]** lại dưới đây. Chúng tôi sẽ kết nối quý khách với tổng đài viên sớm nhất có thể.\n\n" +
+                "Trong lúc chờ đợi, quý khách có thể hỏi tôi bất kỳ câu hỏi nào — tôi sẽ hỗ trợ tra cứu thông tin ngay!",
+                false,
+                `
+                <div style="margin-top:10px;">
+                    <button class="transfer-btn" onclick="window.connectToAgent()">💬 Kết nối hỗ trợ viên</button>
+                </div>
+                `
             );
         }
     };
@@ -1111,6 +1153,7 @@ Lưu ý quan trọng:
             );
         }, 1000);
     }
+
 
     // ===== Face ID Verification Overlay =====
     function showFaceIDOverlay() {
