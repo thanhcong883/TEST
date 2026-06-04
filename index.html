@@ -412,6 +412,18 @@
                 </div>
             </div>
 
+            <!-- Face ID Verification Overlay -->
+            <div class="faceid-overlay" id="faceIDOverlay" style="display:none;">
+                <div class="faceid-content">
+                    <div class="faceid-scan-ring scanning" id="faceIDScanRing">
+                        <div class="faceid-face-icon" id="faceIDIcon">🙂</div>
+                    </div>
+                    <div class="faceid-status" id="faceIDStatus">Đang quét Face ID...</div>
+                    <div class="faceid-subtitle" id="faceIDSubtitle">Vui lòng nhìn thẳng vào camera</div>
+                    <button class="faceid-retry-btn" id="faceIDRetryBtn" style="display:none;" onclick="window.retryFaceID()">🔄 Thử lại</button>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -439,7 +451,7 @@
             <li><strong>Happy Path:</strong> Gõ <em>"Quên PIN thẻ phải làm gì?"</em> hoặc <em>"Cách mở tài khoản?"</em> — AI trả lời + hiện <strong>độ tin cậy</strong> + <strong>câu hỏi liên quan</strong>.</li>
             <li><strong>Emergency:</strong> Gõ <em>"tôi bị lừa đảo"</em> hoặc <em>"tài khoản bị hack"</em> — hiện cảnh báo bảo mật khẩn cấp.</li>
             <li><strong>Error Case (Agent Busy):</strong> Gõ <em>"chứng khoán là gì?"</em> → nhấn <strong>[Kết nối hỗ trợ viên]</strong> → hiện thông báo <em>"Tổng đài viên đang bận"</em> với 2 lựa chọn. Nhấn lần 2 sẽ kết nối thành công.</li>
-            <li><strong>Khóa thẻ qua Agent:</strong> Sau khi kết nối Agent → gõ <em>"Tôi muốn khóa thẻ"</em> → Agent hỏi xác nhận → gõ <em>"Đồng ý"</em> → hiện thông báo khóa thẻ thành công.</li>
+            <li><strong>Khóa thẻ + Face ID:</strong> Gõ <em>"Tôi cần khóa thẻ"</em> (ngay với Bot hoặc qua Agent) → xác nhận thông tin → gõ <em>"Đồng ý"</em> → <strong>quét Face ID</strong> → thông báo khóa thẻ thành công.</li>
             <li><strong>Gợi ý nhanh:</strong> Click các chip gợi ý FAQ ở dưới cùng.</li>
         </ul>
     </div>
@@ -448,26 +460,28 @@
     <div class="settings-modal" id="settingsModal" style="display:none;">
         <div class="settings-modal-content">
             <div class="settings-modal-header">
-                <h3><i class="fa-solid fa-gear"></i> Cấu hình OpenAI API</h3>
+                <h3><i class="fa-solid fa-gear"></i> Cấu hình API LLM</h3>
                 <span class="close-settings" id="closeSettingsBtn">&times;</span>
             </div>
             <div class="settings-modal-body">
-                <p class="settings-desc">Nhập OpenAI API Key để kích hoạt chatbot thông minh sử dụng mô hình ReAct Agent. API Key của bạn được lưu an toàn trong trình duyệt (localStorage).</p>
+                <p class="settings-desc">Nhập API Key (OpenAI hoặc Mistral AI) để kích hoạt chatbot thông minh sử dụng mô hình ReAct Agent. API Key của bạn được lưu an toàn trong trình duyệt (localStorage).</p>
                 
                 <div class="settings-group">
-                    <label for="apiKeyInput">OpenAI API Key:</label>
+                    <label for="apiKeyInput">API Key (OpenAI / Mistral):</label>
                     <div class="password-input-wrapper">
-                        <input type="password" id="apiKeyInput" placeholder="sk-proj-..." />
+                        <input type="password" id="apiKeyInput" placeholder="sk-proj-... hoặc Mistral Key" />
                         <i class="fa-regular fa-eye-slash toggle-api-key-eye" id="toggleApiKeyVisibility"></i>
                     </div>
                 </div>
 
                 <div class="settings-group">
-                    <label for="modelSelect">Mô hình GPT:</label>
+                    <label for="modelSelect">Mô hình AI:</label>
                     <select id="modelSelect">
-                        <option value="gpt-4o-mini" selected>gpt-4o-mini (Khuyên dùng - Nhanh & Tiết kiệm)</option>
-                        <option value="gpt-4o">gpt-4o (Thông minh nhất)</option>
-                        <option value="gpt-3.5-turbo">gpt-3.5-turbo (Cũ hơn)</option>
+                        <option value="gpt-4o-mini">gpt-4o-mini (OpenAI - Khuyên dùng)</option>
+                        <option value="gpt-4o">gpt-4o (OpenAI - Thông minh)</option>
+                        <option value="mistral-large-latest" selected>mistral-large-latest (Mistral AI)</option>
+                        <option value="mistral-small-latest">mistral-small-latest (Mistral AI)</option>
+                        <option value="open-mistral-7b">open-mistral-7b (Mistral AI)</option>
                     </select>
                 </div>
                 

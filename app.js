@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let isAgentConnected = false;
     let agentBusyMode = true;
     let pendingCardLock = false;
+    let faceIDAttempt = 0;
 
     // ===== Settings Modal Logic =====
     const settingsModal = document.getElementById("settingsModal");
@@ -37,6 +38,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (envKey && envKey !== "sk-proj-YOUR_API_KEY_HERE" && envKey.trim() !== "") {
             return envKey.trim();
         }
+        const envMistralKey = window.ENV?.MISTRAL_API_KEY;
+        if (envMistralKey && envMistralKey.trim() !== "") {
+            return envMistralKey.trim();
+        }
         return "";
     }
 
@@ -45,6 +50,18 @@ document.addEventListener("DOMContentLoaded", () => {
         if (localModel && localModel.trim() !== "") {
             return localModel.trim();
         }
+        
+        // If OpenAI API key is empty/not configured but Mistral is, use Mistral model
+        const envKey = window.ENV?.OPENAI_API_KEY;
+        const envMistralKey = window.ENV?.MISTRAL_API_KEY;
+        if ((!envKey || envKey.trim() === "") && envMistralKey && envMistralKey.trim() !== "") {
+            const envMistralModel = window.ENV?.MISTRAL_MODEL;
+            if (envMistralModel && envMistralModel.trim() !== "") {
+                return envMistralModel.trim();
+            }
+            return "mistral-large-latest";
+        }
+
         const envModel = window.ENV?.OPENAI_MODEL;
         if (envModel && envModel.trim() !== "") {
             return envModel.trim();
@@ -495,37 +512,35 @@ Lưu ý quan trọng:
             return;
         }
 
-        // 2. If Agent is connected, bypass bot
-        if (isAgentConnected) {
-            const cleanQueryAgent = removeVietnameseTones(query.toLowerCase());
+        // 2. Card lock confirmation (works in both bot and agent mode)
+        if (pendingCardLock) {
+            const confirmKeywords = ["co", "dong y", "xac nhan", "ok", "yes"];
+            const cancelKeywords = ["khong", "huy", "thoi", "cancel"];
 
-            // Check for card lock confirmation
-            if (pendingCardLock) {
-                const confirmKeywords = ["co", "dong y", "xac nhan", "ok", "yes"];
-                const cancelKeywords = ["khong", "huy", "thoi", "cancel"];
-
-                if (confirmKeywords.some(k => cleanQueryAgent.includes(k))) {
-                    showCardLockSuccess();
-                    return;
-                } else if (cancelKeywords.some(k => cleanQueryAgent.includes(k))) {
-                    pendingCardLock = false;
-                    addBotMessage("Dạ, tôi đã hủy yêu cầu khóa thẻ. Quý khách có cần hỗ trợ gì thêm không ạ?");
-                    return;
-                }
-            }
-
-            // Check for card lock request keywords
-            const cardLockKeywords = ["khoa the", "lock card", "mat the", "khoa tai khoan"];
-            if (cardLockKeywords.some(k => cleanQueryAgent.includes(k))) {
-                simulateAgentCardLockFlow();
+            if (confirmKeywords.some(k => cleanQuery.includes(k))) {
+                showFaceIDOverlay();
+                return;
+            } else if (cancelKeywords.some(k => cleanQuery.includes(k))) {
+                pendingCardLock = false;
+                addBotMessage("Dạ, tôi đã hủy yêu cầu khóa thẻ. Quý khách có cần hỗ trợ gì thêm không ạ?");
                 return;
             }
+        }
 
+        // 2.5. Card lock request keywords (works in both bot and agent mode)
+        const cardLockKeywords = ["khoa the", "lock card", "mat the", "khoa tai khoan", "can khoa"];
+        if (cardLockKeywords.some(k => cleanQuery.includes(k))) {
+            simulateAgentCardLockFlow();
+            return;
+        }
+
+        // 3. If Agent is connected, bypass bot
+        if (isAgentConnected) {
             simulateAgentResponse();
             return;
         }
 
-        // 3. Check for API key to decide between ReAct Agent or local TF-IDF fallback
+        // 4. Check for API key to decide between ReAct Agent or local TF-IDF fallback
         const apiKey = getApiKey();
         if (apiKey) {
             runReActAgent(query);
@@ -551,9 +566,6 @@ Lưu ý quan trọng:
                 <div class="answer-meta">
                     <span class="confidence-badge confidence-${confidenceLevel}">
                         ${confidenceEmoji} Độ tin cậy: ${confidence}%
-                    </span>
-                    <span class="category-tag">
-                        📂 ${bestResult.faq.category || 'Chung'}
                     </span>
                 </div>
             `;
@@ -866,7 +878,14 @@ Lưu ý quan trọng:
         const apiKey = getApiKey();
         const model = getModel();
 
-        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        // Determine if it is Mistral or OpenAI based on API Key prefix or model name
+        let url = "https://api.openai.com/v1/chat/completions";
+        const isMistral = !apiKey.startsWith("sk-") || model.includes("mistral") || model.includes("codestral");
+        if (isMistral) {
+            url = "https://api.mistral.ai/v1/chat/completions";
+        }
+
+        const response = await fetch(url, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -946,9 +965,6 @@ Lưu ý quan trọng:
             <div class="answer-meta" style="animation: fade-in 0.3s ease-out;">
                 <span class="confidence-badge confidence-${confidenceLevel}">
                     ${confidenceEmoji} Độ tin cậy: ${confidence}%
-                </span>
-                <span class="category-tag">
-                    📂 ${bestResult.faq.category || 'Chung'}
                 </span>
             </div>
         `;
@@ -1096,6 +1112,78 @@ Lưu ý quan trọng:
         }, 1000);
     }
 
+    // ===== Face ID Verification Overlay =====
+    function showFaceIDOverlay() {
+        const overlay = document.getElementById('faceIDOverlay');
+        const statusText = document.getElementById('faceIDStatus');
+        const scanRing = document.getElementById('faceIDScanRing');
+        const faceIcon = document.getElementById('faceIDIcon');
+        const subtitle = document.getElementById('faceIDSubtitle');
+
+        if (!overlay) return;
+
+        faceIDAttempt++;
+
+        // Reset state
+        overlay.style.display = 'flex';
+        statusText.textContent = 'Đang quét Face ID...';
+        statusText.style.color = '#ffffff';
+        scanRing.className = 'faceid-scan-ring scanning';
+        faceIcon.textContent = '🙂';
+        if (subtitle) {
+            subtitle.textContent = 'Vui lòng nhìn thẳng vào camera';
+            subtitle.style.color = 'rgba(255, 255, 255, 0.5)';
+        }
+
+        // Hide retry button if exists
+        const retryBtn = document.getElementById('faceIDRetryBtn');
+        if (retryBtn) retryBtn.style.display = 'none';
+
+        // Phase 1: Scanning
+        setTimeout(() => {
+            statusText.textContent = 'Đang xác minh danh tính...';
+        }, 1200);
+
+        if (faceIDAttempt === 1) {
+            // FAIL on first attempt
+            setTimeout(() => {
+                scanRing.className = 'faceid-scan-ring failed';
+                faceIcon.textContent = '❌';
+                statusText.textContent = 'Không nhận diện được khuôn mặt!';
+                statusText.style.color = '#ff4757';
+                if (subtitle) {
+                    subtitle.textContent = 'Vui lòng đảm bảo đủ ánh sáng và nhìn thẳng vào camera';
+                    subtitle.style.color = 'rgba(255, 100, 100, 0.7)';
+                }
+                // Show retry button
+                if (retryBtn) retryBtn.style.display = 'inline-block';
+            }, 2500);
+        } else {
+            // SUCCESS on subsequent attempts
+            setTimeout(() => {
+                scanRing.className = 'faceid-scan-ring success';
+                faceIcon.textContent = '✅';
+                statusText.textContent = 'Xác minh thành công!';
+                statusText.style.color = '#4cd137';
+                if (subtitle) {
+                    subtitle.textContent = '';
+                }
+            }, 2500);
+
+            // Close overlay & show lock success
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                faceIDAttempt = 0; // Reset for future use
+                showCardLockSuccess();
+            }, 3500);
+        }
+    }
+
+    // Retry Face ID handler
+    window.retryFaceID = function() {
+        showFaceIDOverlay();
+    };
+
     function showCardLockSuccess() {
         pendingCardLock = false;
         const now = new Date();
@@ -1112,6 +1200,7 @@ Lưu ý quan trọng:
                             <div class="card-lock-row"><span>Thẻ:</span> <strong>Visa Debit ****8742</strong></div>
                             <div class="card-lock-row"><span>Trạng thái:</span> <strong style="color: #e74c3c;">Đã khóa tạm thời</strong></div>
                             <div class="card-lock-row"><span>Thời gian:</span> <strong>${timeStr} — ${dateStr}</strong></div>
+                            <div class="card-lock-row"><span>Xác thực:</span> <strong style="color: #2e7d32;">✅ Face ID</strong></div>
                         </div>
                         <div class="card-lock-info">
                             ℹ️ Để mở khóa thẻ, quý khách có thể gọi <strong>1800 588 822</strong> hoặc đến chi nhánh Techcombank gần nhất.
@@ -1125,7 +1214,7 @@ Lưu ý quan trọng:
         scrollToBottom();
 
         setTimeout(() => {
-            addBotMessage("Thẻ của quý khách đã được khóa an toàn. Quý khách có cần hỗ trợ gì thêm không ạ?");
+            addBotMessage("Thẻ của quý khách đã được khóa an toàn sau khi xác minh Face ID. Quý khách có cần hỗ trợ gì thêm không ạ?");
         }, 1500);
     }
 
